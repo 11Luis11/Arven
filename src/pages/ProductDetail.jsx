@@ -1,9 +1,11 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { MessageCircle, ArrowLeft, Shield, AlertTriangle, ChevronLeft, ChevronRight, Package, RefreshCw, CheckCircle, SearchX } from 'lucide-react';
+import { Ruler, MessageCircle, ArrowLeft, Shield, AlertTriangle, ChevronLeft, ChevronRight, Package, RefreshCw, CheckCircle, SearchX } from 'lucide-react';
 import { DataService } from '../services/dataService';
 import SEO from '../components/SEO';
 import ProductCard from '../components/ProductCard';
+import SizeGuideModal from '../components/SizeGuideModal';
+import { readGuide, guideHasData } from '../utils/sizeGuide';
 import { toNumber, formatMoney, getDiscountPercent, getVariantStock, toWhatsAppPhone } from '../utils/pricing';
 
 const DESC_LIMIT = 180;
@@ -21,6 +23,11 @@ const PAGE_CSS = `
 .pd-dot span { width: 6px; height: 6px; border-radius: 999px; background: rgba(17,24,39,.3); transition: width .2s ease, background .2s ease; }
 .pd-dot.is-active span { width: 18px; background: var(--text-primary); }
 .pd-label { font-size: 13px; font-weight: 600; margin-bottom: 10px; color: var(--text-primary); display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.pd-guide-link { display: inline-flex; align-items: center; gap: 6px; background: none; border: none; padding: 0; cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; color: var(--text-primary); text-decoration: underline; text-underline-offset: 3px; }
+.pd-guide-link:hover { opacity: .75; }
+.pd-measures { display: flex; flex-wrap: wrap; gap: 4px 0; font-size: 12px; color: var(--text-secondary); letter-spacing: .02em; padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--border-color); }
+.pd-measures span + span::before { content: '|'; margin: 0 8px; color: var(--border-strong); }
+.pd-measures strong { color: var(--text-primary); }
 .pd-label small { font-weight: 400; color: var(--text-secondary); font-size: 13px; }
 .pd-swatch { width: 40px; height: 40px; border-radius: 999px; cursor: pointer; position: relative; transition: box-shadow .15s ease, transform .15s ease; padding: 0; }
 .pd-swatch.is-active { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--text-primary); }
@@ -151,6 +158,10 @@ function ProductView({ product, config, recommended }) {
   const [selectedSize, setSelectedSize] = useState(() => firstAvailableSize(product, colors[colorIdx] || null));
   const [imageIdx, setImageIdx] = useState(0);
   const [descExpanded, setDescExpanded] = useState(false);
+  const [showGuide, setShowGuide] = useState(false);
+  const guide = readGuide(product);
+  const hasGuide = sizes.length > 0 && guideHasData(guide, sizes);
+  const selectedMeasures = guide.rows[selectedSize] || [];
 
   const imageContainerRef = useRef(null);
   const zoomImageRef = useRef(null);
@@ -429,7 +440,23 @@ function ProductView({ product, config, recommended }) {
           {/* Tallas */}
           {sizes.length > 0 && (
             <div>
-              <div className="pd-label"><span>Talla: <small>{selectedSize}</small></span></div>
+              <div className="pd-label">
+                <span>Talla: <small>{selectedSize}</small></span>
+                {hasGuide && (
+                  <button type="button" className="pd-guide-link" onClick={() => setShowGuide(true)}>
+                    <Ruler size={16} /> Guía de tallas
+                  </button>
+                )}
+              </div>
+              {hasGuide && selectedMeasures.some(v => String(v ?? '').trim()) && (
+                <div className="pd-measures" aria-live="polite">
+                  {guide.columns.map((c, i) => (
+                    selectedMeasures[i] ? (
+                      <span key={i}>{c.toUpperCase()}: <strong>{selectedMeasures[i]}</strong></span>
+                    ) : null
+                  ))}
+                </div>
+              )}
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }} role="radiogroup" aria-label="Talla">
                 {sizes.map((size) => {
                   const out = canCheckSizeStock && sizeStock(size) <= 0;
@@ -450,6 +477,12 @@ function ProductView({ product, config, recommended }) {
                 })}
               </div>
             </div>
+          )}
+
+          {showGuide && hasGuide && (
+            <SizeGuideModal guide={guide} sizes={sizes} selectedSize={selectedSize}
+              onSelect={(sz) => { if (!canCheckSizeStock || sizeStock(sz) > 0) setSelectedSize(sz); setShowGuide(false); }}
+              onClose={() => setShowGuide(false)} />
           )}
 
           {/* Stock */}
