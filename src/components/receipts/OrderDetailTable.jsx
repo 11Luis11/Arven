@@ -21,10 +21,10 @@ export default function OrderDetailTable({ items, total, discount = 0, maxHeight
               <th>{compact ? 'Producto / SKU' : 'Producto'}</th>
               <th>Color</th>
               <th style={{ textAlign: 'center' }}>Talla</th>
-              <th style={{ textAlign: 'center' }}>U.M.</th>
-              <th style={{ textAlign: 'right' }}>P. normal</th>
-              <th style={{ textAlign: 'right' }}>Descuento</th>
-              <th style={{ textAlign: 'right' }}>P. a pagar</th>
+              {!compact && <th style={{ textAlign: 'center' }}>U.M.</th>}
+              <th style={{ textAlign: 'right' }}>{compact ? 'Normal' : 'P. normal'}</th>
+              <th style={{ textAlign: 'right' }}>{compact ? 'Dscto.' : 'Descuento'}</th>
+              <th style={{ textAlign: 'right' }}>{compact ? 'A pagar' : 'P. a pagar'}</th>
               {actions && <th style={{ width: 56 }} aria-label="Acciones" />}
             </tr>
           </thead>
@@ -33,13 +33,13 @@ export default function OrderDetailTable({ items, total, discount = 0, maxHeight
               <tr key={u.n} className={actions?.editingLineId && actions.editingLineId === u.lineId ? 'is-editing' : ''}>
                 {!compact && <td style={{ textAlign: 'center', color: 'var(--text-muted)' }}>{u.n}</td>}
                 {!compact && <td style={{ fontFamily: 'Consolas, monospace', fontSize: 12, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{u.sku || '—'}</td>}
-                <td>
+                <td className="od-name">
                   <div style={{ fontWeight: 600 }}>{u.name}</div>
                   {compact && <div style={{ fontFamily: 'Consolas, monospace', fontSize: 11, color: 'var(--text-muted)' }}>{u.sku || '—'}</div>}
                 </td>
-                <td>{u.color || '—'}</td>
+                <td className="od-color">{u.color || '—'}</td>
                 <td style={{ textAlign: 'center' }}>{u.size || 'Única'}</td>
-                <td style={{ textAlign: 'center', color: 'var(--text-secondary)' }}>{u.um}</td>
+                {!compact && <td style={{ textAlign: 'center', color: 'var(--text-secondary)' }}>{u.um}</td>}
                 <td className="tabular" style={{ textAlign: 'right', color: u.discount > 0 ? 'var(--text-muted)' : undefined, textDecoration: u.discount > 0 ? 'line-through' : 'none' }}>
                   S/ {money(u.listPrice)}
                 </td>
@@ -88,6 +88,11 @@ export default function OrderDetailTable({ items, total, discount = 0, maxHeight
         .order-detail.is-compact .order-detail-table th { font-size: 10.5px; letter-spacing: .02em; }
         .order-detail.is-compact .btn-icon.btn-sm { width: 26px; height: 26px; min-height: 26px; }
         .order-detail-table thead th { position: sticky; top: 0; z-index: 1; }
+        /* Compacto (POS): toda la tabla visible sin scroll horizontal; nombre y color se ajustan en varias líneas */
+        .order-detail.is-compact .table-wrap { overflow-x: visible; }
+        .order-detail.is-compact .order-detail-table { width: 100%; table-layout: auto; }
+        .order-detail.is-compact .order-detail-table td.od-name { white-space: normal; min-width: 120px; line-height: 1.25; }
+        .order-detail.is-compact .order-detail-table td.od-color { white-space: normal; min-width: 64px; line-height: 1.2; }
         .order-detail-totals { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; text-align: right; }
         .order-detail-normal { font-size: 13px; color: var(--text-secondary); }
         .order-detail-normal strong { color: var(--text-primary); }
