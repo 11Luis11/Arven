@@ -2,6 +2,8 @@ import { useState, useEffect, useMemo } from 'react';
 import { Plus, Edit, Trash2, X, Upload, Layers, Shirt, HelpCircle, Search, Link2, Star, Loader2 } from 'lucide-react';
 import { DataService, subscribeToRealtime } from '../../services/dataService';
 import { toast } from '../../utils/toast';
+import SizeGuideEditor from './SizeGuideEditor';
+import { readGuide, cleanGuide, emptyGuide } from '../../utils/sizeGuide';
 
 // Paleta base de colores comunes para polos. Se muestra como paleta rápida
 // cuando todavía no hay colores preferidos guardados en la configuración.
@@ -41,6 +43,7 @@ const EMPTY_FORM = {
   sizes: [],    // ['S', 'M', 'L', ...]
   simple_promos: [],
   size_prices: {},
+  size_guide: emptyGuide(), // { columns: [...], rows: { S: [...] } }
 };
 
 const EMPTY_CAT = { id: '', name: '', slug: '', description: '', image_url: '', active: true };
@@ -106,6 +109,7 @@ function buildPayload(form, categoryId) {
     wholesale_tiers: [
       { type: 'simple_promos', data: form.simple_promos || [] },
       { type: 'size_prices', data: sizePrices },
+      { type: 'size_guide', data: cleanGuide(form.size_guide, sizes) },
     ],
     stock: colors.length > 0 ? colors.reduce((s, c) => s + c.stock, 0) : toInt(form.stock),
     image_url: images[0] || '',
@@ -116,6 +120,7 @@ function buildPayload(form, categoryId) {
   // Atributos temporales que no existen en el esquema SQL
   delete payload.simple_promos;
   delete payload.size_prices;
+  delete payload.size_guide;
   return payload;
 }
 
@@ -466,6 +471,7 @@ export default function Products() {
       wholesale_tiers: [],
       simple_promos: simplePromos,
       size_prices: cleanSizePrices,
+      size_guide: readGuide(prod),
       images: prod.images?.length > 0 ? prod.images.filter(Boolean) : [prod.image_url].filter(Boolean),
       colors: (prod.colors || []).map(c => ({
         ...c,
@@ -931,6 +937,15 @@ export default function Products() {
                         })}
                       </div>
                     )}
+
+                    <SizeGuideEditor
+                      sizes={form.sizes}
+                      guide={form.size_guide || emptyGuide()}
+                      onChange={(g) => setForm(f => ({ ...f, size_guide: g }))}
+                      sectionStyle={sectionStyle}
+                      sectionTitle={sectionTitle}
+                      sectionHint={sectionHint}
+                    />
 
                     {/* Promociones simples */}
                     <div style={subtleSection}>
